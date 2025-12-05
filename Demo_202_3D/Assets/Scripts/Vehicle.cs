@@ -41,11 +41,6 @@ public class Vehicle : MonoBehaviour
     private Quaternion turning;	        // Rotation
 
 
-    void Start()
-    {
-        
-    }
-
     void Update()
     {
         // END OF CLASS ON WEDNESDAY:
@@ -54,10 +49,11 @@ public class Vehicle : MonoBehaviour
 
     public void FixedUpdate()
     {
-        Move();
+        //Move1();
+        MoveWithRotation();
     }
 
-    public void Move()
+    public void Move1()
     {
         // --------------------------------------------------------------------
         // End of class on Wednesday:
@@ -130,23 +126,94 @@ public class Vehicle : MonoBehaviour
         //{
         //    transform.forward = movementDirection;
         //}
-        
+
 
         // --------------------------------------------------------------------
         // Deceleration!
         // --------------------------------------------------------------------
         // 1. Try deceleration for your own exercise!
 
-        
     }
+
+
+    public void MoveWithRotation()
+    {
+        // Retrieve current position and rotation to use for re-positioning the vehicle 
+        //   at the end of this method
+        Vector3 nextPosition = transform.position;
+        Quaternion nextRotation = transform.rotation;
+
+
+        // Use Input to calc current speed for this frame
+        float currentSpeed = movementDirection.z * maxSpeed;
+
+        // --------------------------------------------------------------------
+        // Handle acceleration:
+        // --------------------------------------------------------------------
+
+        if (movementDirection.z != 0)
+        {
+            // Reset acceleration
+            acceleration = Vector3.zero;
+
+            // Use Input to calc current acceleration for this frame
+            acceleration = transform.forward *
+                (movementDirection.z * accelerationRate);
+
+            // Add acceleration to velocity
+            velocity += acceleration * Time.deltaTime;
+
+            // Clamp velocity
+            velocity = Vector3.ClampMagnitude(velocity, maxSpeed);
+        }
+
+        // --------------------------------------------------------------------
+        //  Handle deceleration:  Slow down while no input
+        // --------------------------------------------------------------------
+
+        else if (velocity.magnitude != 0f)
+        {
+            //	Remove a percentage of the velocity based on time
+            velocity *= 1f - (decelerationRate * Time.deltaTime);
+
+            //  Stop the vehicle when it reaches a certain speed
+            if (velocity.magnitude < minSpeed)
+            {
+                velocity = Vector3.zero;
+            }
+        }
+
+        // --------------------------------------------------------------------
+        // Calculate rotation so the vehicle drives left/right with A and D presses:
+        // --------------------------------------------------------------------
+
+        // turning --> vector rotated around the X axis, scaled to whether user presses
+        //   left or right (A or D) keys.
+        // turnSpeed --> How fast the vehicle rotates to the left/right
+        // turnAmount --> angle of rotation
+        float turnAmount = movementDirection.x * turnSpeed * Time.fixedDeltaTime;
+        turning = Quaternion.Euler(0f, turnAmount, 0f);
+
+        //  Generate a quaternion representing the vehicle's rotation
+        nextRotation *= turning;
+
+        //  Rotate the Vehicle's velocity vector to point toward the appropriate direction
+        velocity = turning * velocity;
+
+        //  Use velocity to calc next position
+        nextPosition += velocity * Time.fixedDeltaTime;
+
+        //  Move() --> Sets a position and rotation of a rigidbody
+        rBody.Move(nextPosition, nextRotation);
+    }
+
 
     public void OnMove(InputAction.CallbackContext context)
     {
-        // See what value is being retrieved from WASD
+        // Retrieve a value from WASD movement
         Vector2 retrievedDirection = context.ReadValue<Vector2>();
-        //Debug.Log(retrievedDirection);
 
-        // Read the direction in from WASD
+        // Use that for setting a direction vector!
         // The direction's Y value is being retrieved while the Vehicle moves along the Z axis.
         movementDirection = new Vector3(retrievedDirection.x, 0, retrievedDirection.y);
     }
